@@ -15,7 +15,7 @@ h1{font-size:3.6cqw;line-height:1.15;margin:1cqh 0;max-height:2.3em;overflow:hid
 #q h2{color:#f8dfae;font-size:2.5cqw;margin-bottom:1.5cqh}
 #list{font-size:1.4cqw;line-height:2;list-style-position:inside}
 #list li,#empty{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#box{left:59cqw;top:47cqh;width:30cqw;height:30cqh}
+#box{left:59cqw;top:47cqh;width:30cqw;height:30cqh;opacity:0;pointer-events:none}
 #box iframe{width:100%;height:100%;border:0}
 #who{left:4cqw;bottom:3cqh;display:none;align-items:center;gap:2.5cqw;width:55cqw}
 #av{width:16cqw;height:16cqw;border-radius:50%;border:.4cqw solid #e9c38b;background:#fff;object-fit:cover}
@@ -174,6 +174,7 @@ function render(){
  $('empty').style.display=queue.length?'none':'block';
  $('list').replaceChildren(...queue.slice(0,7).map(s=>{const li=document.createElement('li');li.textContent=s.title+' (@'+s.name.replace(/^@/,'')+')';return li}));
 }
+document.addEventListener("click",()=>{if(ready&&current)player.playVideo()});
 setInterval(()=>{
  const left=current&&ready?Math.max(0,(player.getDuration()||0)-(player.getCurrentTime()||0)):0;
  $('time').textContent='Qalan vaxt: '+new Date(left*1000).toISOString().slice(11,19);

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="az"><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mahnı sifarişi</title>
 <style>
@@ -55,7 +56,13 @@ window.onYouTubeIframeAPIReady=()=>{
  player=new YT.Player('player',{playerVars:{playsinline:1},events:{
   onReady:()=>{ready=true;next()},
   onStateChange:e=>{if(e.data===0)finish()},
-  onError:()=>{say('Video açılmadı, keçilir');finish()}
+  onError:e=>{
+   const n=current?.alts.shift();
+   if(!n){say('Video açılmadı (xəta '+e.data+'), keçilir');return finish()}
+   Object.assign(current,n);
+   $('title').textContent=n.title;$('artist').textContent=n.artist;
+   player.loadVideoById(n.id);
+  }
  }});
 };
 
@@ -146,14 +153,16 @@ async function handle(m){
  try{
   let id=videoId(match[1].trim());
   if(!id){
-   const s=await api('search',{part:'id',q:match[1].slice(0,100),type:'video',videoEmbeddable:'true',videoCategoryId:'10',maxResults:1,safeSearch:'strict'});
-   id=s.items[0]?.id.videoId;
+   const f=await api('search',{part:'id',q:match[1].slice(0,100),type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:8,safeSearch:'strict'});
+   id=f.items.map(i=>i.id.videoId).join();
   }
-  const v=id&&(await api('videos',{part:'snippet,status,contentDetails',id})).items[0];
-  if(!v||!v.status.embeddable)return say('Tapılmadı: '+match[1]);
-  const d=v.contentDetails.duration;
-  if(/[DH]/.test(d)||+(d.match(/(\d+)M/)?.[1]||0)>=10)return say('10 dəqiqədən uzun mahnı qəbul edilmir');
-  queue.push({id,title:text(v.snippet.title),artist:v.snippet.channelTitle.replace(/ - Topic$/,''),name:a.displayName,uid:a.channelId,av:a.profileImageUrl});
+  if(!id)return say('Tapılmadı: '+match[1]);
+  const list=(await api('videos',{part:'snippet,status,contentDetails',id})).items.filter(v=>{
+   const d=v.contentDetails.duration;
+   return v.status.embeddable&&!/[DH]/.test(d)&&+(d.match(/(\d+)M/)?.[1]||0)<10;
+  }).map(v=>({id:v.id,title:text(v.snippet.title),artist:v.snippet.channelTitle.replace(/ - Topic$/,'')}));
+  if(!list.length)return say('Uyğun video tapılmadı: '+match[1]);
+  queue.push({...list[0],alts:list.slice(1),name:a.displayName,uid:a.channelId,av:a.profileImageUrl});
   say(a.displayName+' mahnı əlavə etdi');
   render();next();
  }catch(x){say(x.reason==='quotaExceeded'?'Axtarış limiti bitdi, YouTube linki göndərin':'Xəta: '+x.message)}

@@ -50,16 +50,28 @@ const $=id=>document.getElementById(id);
 let key,chat,page,player,ready=false,current=null,first=true;
 const queue=[];
 const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-$('key').value='AIzaSyAxyoSw1M9riF2jL8saniRX5xGF5x10QNw';$('link').value='@Bot-i5g5r';
+$('key').value='AIzaSyAxyoSw1M9riF2jL8saniRX5xGF5x10QNw';$('link').value='@ikram-50';
 
 window.onYouTubeIframeAPIReady=()=>{
  player=new YT.Player('player',{playerVars:{playsinline:1},events:{
   onReady:()=>{ready=true;next()},
   onStateChange:e=>{if(e.data===0)finish()},
-  onError:e=>{
-   const n=current?.alts.shift();
-   if(!n){say('Video açılmadı (xəta '+e.data+'), keçilir');return finish()}
-   Object.assign(current,n);
+  onError:async e=>{
+   const song=current;if(!song)return;
+   if(!song.alts.length&&!song.searched){
+    song.searched=true;say('Başqa variant axtarılır…');
+    try{
+     const f=await api('search',{part:'snippet',q:song.title+' lyrics',type:'video',videoEmbeddable:'true',videoSyndicated:'true',videoDuration:'medium',maxResults:8});
+     song.alts=f.items.filter(i=>i.id.videoId!==song.id).map(i=>({id:i.id.videoId,title:text(i.snippet.title),artist:i.snippet.channelTitle}));
+    }catch(x){}
+    if(current!==song)return;
+   }
+   song.alts.push({id:song.id,title:song.title,artist:song.artist});
+   const n=song.alts.shift();
+   say('Video açılmadı (xəta '+e.data+'), yenidən yoxlanılır…');
+   await new Promise(r=>setTimeout(r,5000));
+   if(current!==song)return;
+   Object.assign(song,n);
    $('title').textContent=n.title;$('artist').textContent=n.artist;
    player.loadVideoById(n.id);
   }

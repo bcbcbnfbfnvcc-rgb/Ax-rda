@@ -58,6 +58,12 @@ window.onYouTubeIframeAPIReady=()=>{
   onStateChange:e=>{if(e.data===0)finish()},
   onError:async e=>{
    const song=current;if(!song)return;
+   if(song.pos>1){
+    say('Fasilə oldu (xəta '+e.data+'), davam etdirilir…');
+    await new Promise(r=>setTimeout(r,3000));
+    if(current===song)player.loadVideoById({videoId:song.id,startSeconds:song.pos});
+    return;
+   }
    if(!song.alts.length&&!song.searched){
     song.searched=true;say('Başqa variant axtarılır…');
     try{
@@ -203,6 +209,7 @@ function render(){
 }
 document.addEventListener("click",()=>{if(ready&&current)player.playVideo()});
 setInterval(()=>{
+ if(current&&ready&&player.getPlayerState?.()===1)current.pos=player.getCurrentTime();
  const left=current&&ready?Math.max(0,(player.getDuration()||0)-(player.getCurrentTime()||0)):0;
  $('time').textContent='Qalan vaxt: '+new Date(left*1000).toISOString().slice(11,19);
 },500);

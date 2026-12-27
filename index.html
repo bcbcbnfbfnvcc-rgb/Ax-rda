@@ -102,15 +102,21 @@ async function start(){
   store.set('key',key);store.set('link',link);
   $('setup').style.display='none';say('Çata qoşuldu');poll();
  }catch(x){
-  say('');$('setup').style.display='grid';
-  $('err').textContent=x.message+'. 5 saniyədən sonra yenidən yoxlanacaq.';
-  retry=setTimeout(start,5000);
+  const q=x.reason==='quotaExceeded';
+  say(q?'API limiti bitdi':x.message+'. 5 saniyədən sonra yenidən yoxlanacaq');
+  retry=setTimeout(start,q?600000:5000);
  }
  busy=false;
 }
 $('setup').onsubmit=e=>e.preventDefault();
 $('setup').onchange=start;
 start();
+
+function reconnect(){
+ chat=null;page=undefined;first=true;
+ say('Yayım bitdi, yenisi axtarılır…');
+ retry=setTimeout(start,5000);
+}
 
 async function poll(){
  let wait=10000;
@@ -122,10 +128,10 @@ async function poll(){
   wait=Math.max(wait,d.pollingIntervalMillis||0);
   if(!first)for(const m of d.items)await handle(m);
   first=false;
-  if(d.offlineAt)return say('Yayım bitdi');
+  if(d.offlineAt)return reconnect();
  }catch(x){
   if(x.reason==='quotaExceeded')return say('API limiti bitdi, sabah yenidən yoxlayın');
-  if(x.reason==='liveChatEnded')return say('Canlı çat bağlandı');
+  if(['liveChatEnded','liveChatNotFound','liveChatDisabled'].includes(x.reason))return reconnect();
   say('Xəta: '+x.message);
  }
  setTimeout(poll,wait);

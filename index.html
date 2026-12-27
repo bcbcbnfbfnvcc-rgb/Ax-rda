@@ -117,7 +117,7 @@ async function poll(){
  try{
   const p={liveChatId:chat,part:'snippet,authorDetails',maxResults:200};
   if(page)p.pageToken=page;
-  const d=await api('liveChatMessages',p);
+  const d=await api('liveChat/messages',p);
   page=d.nextPageToken;
   wait=Math.max(wait,d.pollingIntervalMillis||0);
   if(!first)for(const m of d.items)await handle(m);
